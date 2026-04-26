@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp Server Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>WhatsApp Server</h1>
+      <p class="subtitle">Connect your WhatsApp &amp; send messages via API</p>
+    </header>
+
+    <!-- Connection Section -->
+    <section class="card" id="connection-section">
+      <h2>Connect WhatsApp</h2>
+      <div class="form-group">
+        <label for="sessionId">Session ID</label>
+        <input type="text" id="sessionId" placeholder="my-session" value="default">
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="qr">QR Code</button>
+        <button class="tab" data-tab="phone">Phone Number</button>
+      </div>
+
+      <div id="tab-qr" class="tab-content active">
+        <p>Scan the QR code with your WhatsApp to connect.</p>
+        <button class="btn btn-primary" onclick="connectQR()">Generate QR Code</button>
+        <div id="qr-container" class="qr-container hidden">
+          <img id="qr-image" alt="QR Code">
+          <p class="qr-hint">Open WhatsApp &gt; Settings &gt; Linked Devices &gt; Link a Device</p>
+        </div>
+      </div>
+
+      <div id="tab-phone" class="tab-content">
+        <p>Enter your phone number to get a pairing code.</p>
+        <div class="form-group">
+          <label for="phoneNumber">Phone Number (with country code)</label>
+          <input type="text" id="phoneNumber" placeholder="1234567890">
+        </div>
+        <button class="btn btn-primary" onclick="connectPhone()">Get Pairing Code</button>
+        <div id="pairing-container" class="hidden">
+          <div class="pairing-code" id="pairing-code"></div>
+          <p class="qr-hint">Enter this code in WhatsApp &gt; Settings &gt; Linked Devices &gt; Link a Device &gt; Link with phone number instead</p>
+        </div>
+      </div>
+
+      <div id="status-container" class="status-container hidden">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">Disconnected</span>
+      </div>
+    </section>
+
+    <!-- Send Messages Section -->
+    <section class="card" id="message-section">
+      <h2>Send Messages</h2>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="text-msg">Text</button>
+        <button class="tab" data-tab="list-msg">List</button>
+        <button class="tab" data-tab="poll-msg">Poll</button>
+      </div>
+
+      <!-- Text Message -->
+      <div id="tab-text-msg" class="tab-content active">
+        <div class="form-group">
+          <label for="text-to">Recipient Number</label>
+          <input type="text" id="text-to" placeholder="1234567890">
+        </div>
+        <div class="form-group">
+          <label for="text-message">Message</label>
+          <textarea id="text-message" rows="3" placeholder="Hello from WhatsApp Server!"></textarea>
+        </div>
+        <button class="btn btn-success" onclick="sendText()">Send Text</button>
+      </div>
+
+      <!-- List Message -->
+      <div id="tab-list-msg" class="tab-content">
+        <div class="form-group">
+          <label for="list-to">Recipient Number</label>
+          <input type="text" id="list-to" placeholder="1234567890">
+        </div>
+        <div class="form-group">
+          <label for="list-title">Title</label>
+          <input type="text" id="list-title" placeholder="Choose an option">
+        </div>
+        <div class="form-group">
+          <label for="list-text">Body Text</label>
+          <textarea id="list-text" rows="2" placeholder="Please select from the list below"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="list-button">Button Text</label>
+          <input type="text" id="list-button" placeholder="View Options">
+        </div>
+        <div class="form-group">
+          <label>Sections (JSON)</label>
+          <textarea id="list-sections" rows="6" placeholder='[{"title":"Section 1","rows":[{"title":"Option 1","description":"Description 1","rowId":"1"},{"title":"Option 2","description":"Description 2","rowId":"2"}]}]'></textarea>
+        </div>
+        <button class="btn btn-success" onclick="sendList()">Send List</button>
+      </div>
+
+      <!-- Poll Message -->
+      <div id="tab-poll-msg" class="tab-content">
+        <div class="form-group">
+          <label for="poll-to">Recipient Number</label>
+          <input type="text" id="poll-to" placeholder="1234567890">
+        </div>
+        <div class="form-group">
+          <label for="poll-name">Poll Question</label>
+          <input type="text" id="poll-name" placeholder="What is your favorite color?">
+        </div>
+        <div class="form-group">
+          <label for="poll-options">Options (one per line)</label>
+          <textarea id="poll-options" rows="4" placeholder="Red&#10;Blue&#10;Green&#10;Yellow"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="poll-selectable">Max Selections</label>
+          <input type="number" id="poll-selectable" value="1" min="1">
+        </div>
+        <button class="btn btn-success" onclick="sendPoll()">Send Poll</button>
+      </div>
+    </section>
+
+    <!-- Response Log -->
+    <section class="card">
+      <h2>Response Log</h2>
+      <div id="log-container" class="log-container">
+        <p class="log-empty">No messages sent yet...</p>
+      </div>
+    </section>
+
+    <!-- API Documentation -->
+    <section class="card">
+      <h2>API Documentation</h2>
+      <div class="api-docs">
+        <div class="api-endpoint">
+          <span class="method post">POST</span>
+          <code>/api/auth/connect/qr</code>
+          <p>Connect via QR code. Body: <code>{"sessionId": "my-session"}</code></p>
+        </div>
+        <div class="api-endpoint">
+          <span class="method post">POST</span>
+          <code>/api/auth/connect/phone</code>
+          <p>Connect via phone number. Body: <code>{"sessionId": "my-session", "phoneNumber": "1234567890"}</code></p>
+        </div>
+        <div class="api-endpoint">
+          <span class="method get">GET</span>
+          <code>/api/auth/qr/:sessionId</code>
+          <p>Get QR code or pairing code for a session.</p>
+        </div>
+        <div class="api-endpoint">
+          <span class="method get">GET</span>
+          <code>/api/auth/status/:sessionId</code>
+          <p>Check session connection status.</p>
+        </div>
+        <div class="api-endpoint">
+          <span class="method get">GET</span>
+          <code>/api/auth/sessions</code>
+          <p>List all active and stored sessions.</p>
+        </div>
+        <div class="api-endpoint">
+          <span class="method post">POST</span>
+          <code>/api/auth/disconnect/:sessionId</code>
+          <p>Disconnect a session.</p>
+        </div>
+        <div class="api-endpoint">
+          <span class="method delete">DELETE</span>
+          <code>/api/auth/session/:sessionId</code>
+          <p>Delete session data.</p>
+        </div>
+        <div class="api-endpoint">
+          <span class="method post">POST</span>
+          <code>/api/message/send/text</code>
+          <p>Send a text message. Body: <code>{"sessionId": "...", "to": "1234567890", "text": "Hello!"}</code></p>
+        </div>
+        <div class="api-endpoint">
+          <span class="method post">POST</span>
+          <code>/api/message/send/list</code>
+          <p>Send a list message. Body: <code>{"sessionId": "...", "to": "...", "title": "...", "text": "...", "buttonText": "...", "sections": [...]}</code></p>
+        </div>
+        <div class="api-endpoint">
+          <span class="method post">POST</span>
+          <code>/api/message/send/poll</code>
+          <p>Send a poll. Body: <code>{"sessionId": "...", "to": "...", "name": "Question?", "values": ["A","B","C"], "selectableCount": 1}</code></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
